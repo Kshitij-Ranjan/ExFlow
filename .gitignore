@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Frontend build outputs
+dist/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+
+# Backend build outputs
+target/
+backend/target/
+*.jar
+*.war
+*.ear
+*.class
+
+# Environment & credentials (never commit secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+backend/src/main/resources/application-local.properties
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-secret.*
+
+# IDE & editor files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+.eclipse/
+.settings/
+.project
+.classpath
+
+# Logs & temporary files
+*.log
+*.pid
+*.tmp
+*.bak
+npm-debug.log*
+yarn-debug.log*
+logs/
+.exflow-local/
+
+# Local database dumps and local DB files (keep Flyway V*.sql migrations tracked)
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+dumps/
+mysql-data/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
