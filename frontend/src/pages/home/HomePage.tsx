@@ -1,6 +1,13 @@
+import { useCallback, useRef, useState } from 'react';
 import type { ThemeMode } from '../../types/dashboard';
-import { AuthShellLayout } from '../../components/AuthShellLayout';
-import { ArrowRightIcon, CheckCircleIcon } from '../../components/Icons';
+import { LandingHeader } from './LandingHeader';
+import { LandingHero } from './LandingHero';
+import { LandingSections } from './LandingSections';
+import {
+  scrollToLandingSection,
+  useLandingChoreography,
+  usePrefersReducedMotion,
+} from './useLandingEffects';
 
 interface HomePageProps {
   readonly theme: ThemeMode;
@@ -9,23 +16,14 @@ interface HomePageProps {
   readonly onNavigateRegister: () => void;
 }
 
-const HIGHLIGHTS = [
-  {
-    title: 'Clear Opening-Balance Accounting',
-    description:
-      'Set your signed opening balance and effective cutoff date once so historical records never distort your true live balance.',
-  },
-  {
-    title: 'Multi-Currency Clarity',
-    description:
-      'Record foreign-currency receipts and bills with exact transaction-time rates while keeping your business base currency authoritative.',
-  },
-  {
-    title: 'Built for Small Business Owners',
-    description:
-      'Designed around clarity and everyday readability without accounting jargon or cluttered spreadsheets.',
-  },
-];
+const RAIL_SECTIONS = [
+  { id: 'hero', code: '01', label: 'Overview' },
+  { id: 'financial-clarity', code: '02', label: 'Financial Clarity' },
+  { id: 'capabilities', code: '03', label: 'Capabilities' },
+  { id: 'designed-for-owners', code: '04', label: 'Business Owners' },
+] as const;
+
+const SECTION_IDS: readonly string[] = RAIL_SECTIONS.map((section) => section.id);
 
 export function HomePage({
   theme,
@@ -33,126 +31,130 @@ export function HomePage({
   onNavigateLogin,
   onNavigateRegister,
 }: HomePageProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const [activeId, setActiveId] = useState<string>('hero');
+  const [activeCapabilityIdx, setActiveCapabilityIdx] = useState<number>(0);
+
+  const handleActiveSectionChange = useCallback((id: string) => {
+    setActiveId((prev) => (prev === id ? prev : id));
+  }, []);
+
+  const handleActiveCapabilityChange = useCallback((idx: number) => {
+    setActiveCapabilityIdx((prev) => (prev === idx ? prev : idx));
+  }, []);
+
+  useLandingChoreography({
+    rootRef,
+    sectionIds: SECTION_IDS,
+    onActiveSectionChange: handleActiveSectionChange,
+    onActiveCapabilityChange: handleActiveCapabilityChange,
+  });
+
+  const handleScrollToSection = useCallback(
+    (sectionId: string) => {
+      scrollToLandingSection(sectionId, reducedMotion);
+    },
+    [reducedMotion]
+  );
+
+  const handleScrollToCapability = useCallback(
+    (idx: number) => {
+      const target = rootRef.current?.querySelector<HTMLElement>(
+        `[data-capability-step="${idx}"]`
+      );
+      if (!target) return;
+      const top =
+        target.getBoundingClientRect().top + window.scrollY - 120;
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+    },
+    [reducedMotion]
+  );
+
+  const isOnDarkBackdrop = activeId === 'hero' || theme === 'dark';
+
   return (
-    <AuthShellLayout
-      theme={theme}
-      onToggleTheme={onToggleTheme}
-      maxWidthClass="max-w-[780px]"
-      headerActions={
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onNavigateLogin}
-            data-testid="home-header-login-btn"
-            className="glass-control px-3.5 py-1.5 text-xs sm:text-sm font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={onNavigateRegister}
-            data-testid="home-header-register-btn"
-            className="glass-cta px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
-            style={{ backgroundColor: 'var(--brand-cta)' }}
-          >
-            Create Account
-          </button>
-        </div>
-      }
+    <div
+      ref={rootRef}
+      data-testid="landing-page"
+      className="relative min-h-screen overflow-x-clip transition-colors duration-300"
+      style={{
+        backgroundColor: 'var(--bg-canvas)',
+        color: 'var(--text-primary)',
+      }}
     >
-      <div className="space-y-12 py-4">
-        <section className="space-y-6">
-          <span
-            className="inline-flex items-center rounded-[10px] px-3 py-1 text-xs font-medium"
-            style={{
-              backgroundColor: 'var(--accent-positive-soft)',
-              color: 'var(--income-fg)',
-            }}
-          >
-            Expense-Flow · Small Business Ledger
-          </span>
+      {/* Top Scroll Progress + Fixed Header Transitioning on Scroll */}
+      <LandingHeader
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onScrollToSection={handleScrollToSection}
+        onNavigateLogin={onNavigateLogin}
+        onNavigateRegister={onNavigateRegister}
+      />
 
-          <h1 className="font-editorial-script font-normal tracking-normal overflow-visible">
-            <span
-              className="block text-[clamp(42px,5.8vw,74px)] leading-[1.08]"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              Calm clarity for
-            </span>
-            <span
-              className="mt-1 block text-[clamp(56px,7.8vw,96px)] leading-[1.02]"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              your business.
-            </span>
-          </h1>
-
-          <p
-            className="max-w-[560px] text-sm sm:text-base leading-relaxed"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Track income, expenses, and multi-currency cash flow in one composed workspace built for independent business owners.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+      {/* Subtle Vertical Editorial Section Indicator (Desktop xl+) */}
+      <aside
+        aria-label="Section index"
+        className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 xl:flex flex-col items-end gap-3.5"
+      >
+        {RAIL_SECTIONS.map((section) => {
+          const isActive = activeId === section.id;
+          return (
             <button
+              key={section.id}
               type="button"
-              onClick={onNavigateRegister}
-              data-testid="home-cta-register-btn"
-              className="glass-cta inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
-              style={{ backgroundColor: 'var(--brand-cta)' }}
+              onClick={() => handleScrollToSection(section.id)}
+              aria-label={`Jump to ${section.label}`}
+              aria-current={isActive ? 'true' : undefined}
+              title={section.label}
+              className="group flex cursor-pointer items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-sm py-0.5"
             >
-              <span>Get Started</span>
-              <ArrowRightIcon className="h-4 w-4" />
+              <span
+                className="text-[10px] font-medium tracking-[0.14em] transition-opacity duration-200"
+                style={{
+                  color: isOnDarkBackdrop ? '#F5D7A0' : 'var(--text-primary)',
+                  opacity: isActive ? 0.95 : 0,
+                }}
+              >
+                {section.code}
+              </span>
+              <span
+                aria-hidden="true"
+                className="block h-[2px] transition-all duration-300"
+                style={{
+                  width: isActive ? '22px' : '10px',
+                  backgroundColor: isActive
+                    ? isOnDarkBackdrop
+                      ? '#67C5B5'
+                      : 'var(--brand-primary)'
+                    : isOnDarkBackdrop
+                      ? 'rgba(246, 242, 234, 0.35)'
+                      : 'var(--border-strong)',
+                }}
+              />
             </button>
+          );
+        })}
+      </aside>
 
-            <button
-              type="button"
-              onClick={onNavigateLogin}
-              data-testid="home-cta-login-btn"
-              className="glass-control inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              <span>Sign In to Workspace</span>
-            </button>
-          </div>
-        </section>
-
-        <div
-          aria-hidden="true"
-          className="h-px w-full"
-          style={{ background: 'var(--editorial-rule)' }}
+      <main>
+        <LandingHero
+          onScrollToSection={handleScrollToSection}
+          onNavigateLogin={onNavigateLogin}
+          onNavigateRegister={onNavigateRegister}
         />
 
-        <section
-          aria-label="Key capabilities"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-3"
-        >
-          {HIGHLIGHTS.map((item) => (
-            <article key={item.title} className="glass-secondary p-5 space-y-2.5">
-              <div className="flex items-center gap-2">
-                <CheckCircleIcon
-                  className="h-4 w-4 shrink-0"
-                  style={{ color: 'var(--accent-positive)' }}
-                />
-                <h2
-                  className="text-sm font-semibold"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {item.title}
-                </h2>
-              </div>
-              <p
-                className="text-xs leading-relaxed"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {item.description}
-              </p>
-            </article>
-          ))}
-        </section>
-      </div>
-    </AuthShellLayout>
+        <LandingSections
+          activeCapabilityIdx={activeCapabilityIdx}
+          onScrollToSection={handleScrollToSection}
+          onScrollToCapability={handleScrollToCapability}
+          onNavigateLogin={onNavigateLogin}
+          onNavigateRegister={onNavigateRegister}
+        />
+      </main>
+    </div>
   );
 }
